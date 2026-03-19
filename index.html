@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⌨️ 打字练习 | Typing Practice</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Consolas', 'Courier New', monospace;
+            min-height: 100vh;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+        
+        h1 {
+            text-align: center;
+            color: #569cd6;
+            margin-bottom: 20px;
+            font-size: 28px;
+        }
+        
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: #252526;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+        }
+        
+        .stat-value { font-size: 32px; font-weight: bold; color: #4ec9b0; }
+        .stat-label { font-size: 14px; color: #858585; margin-top: 5px; }
+        
+        .game-area {
+            background: #252526;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+        
+        .text-display {
+            font-size: 24px;
+            line-height: 2;
+            margin-bottom: 20px;
+            min-height: 150px;
+            padding: 20px;
+            background: #1e1e1e;
+            border-radius: 15px;
+        }
+        
+        .char { transition: all 0.1s; }
+        .char.correct { color: #4ec9b0; }
+        .char.incorrect { color: #f14c4c; background: rgba(241, 76, 76, 0.2); }
+        .char.current { background: #264f78; }
+        .char.pending { color: #858585; }
+        
+        .input-area {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .input-area input {
+            flex: 1;
+            padding: 20px;
+            background: #1e1e1e;
+            border: 2px solid #3e3e42;
+            border-radius: 15px;
+            color: #d4d4d4;
+            font-size: 20px;
+            font-family: inherit;
+        }
+        
+        .input-area input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .ctrl-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .ctrl-btn:hover { transform: scale(1.02); }
+        .start-btn { background: #10b981; color: white; }
+        .reset-btn { background: #667eea; color: white; }
+        
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .mode-btn {
+            padding: 10px 20px;
+            background: #3c3c3c;
+            color: #d4d4d4;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .mode-btn.active, .mode-btn:hover { background: #667eea; }
+        
+        .keyboard-hint {
+            background: #252526;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+        }
+        
+        .keyboard-hint h3 { color: #858585; margin-bottom: 15px; }
+        
+        .key-row { display: flex; justify-content: center; gap: 5px; margin-bottom: 5px; }
+        .key {
+            width: 40px;
+            height: 40px;
+            background: #3c3c3c;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+        
+        .key.highlight { background: #667eea; }
+        
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #10b981;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            display: none;
+            z-index: 1000;
+        }
+        .toast.show { display: block; }
+        
+        @media (max-width: 768px) {
+            .stats-bar { grid-template-columns: repeat(2, 1fr); }
+            .text-display { font-size: 18px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⌨️ 打字练习</h1>
+        
+        <div class="stats-bar">
+            <div class="stat-card">
+                <div class="stat-value" id="wpm">0</div>
+                <div class="stat-label">字/分钟</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="accuracy">100%</div>
+                <div class="stat-label">准确率</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="time">0s</div>
+                <div class="stat-label">用时</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="progress">0%</div>
+                <div class="stat-label">进度</div>
+            </div>
+        </div>
+        
+        <div class="game-area">
+            <div class="mode-selector">
+                <button class="mode-btn active" onclick="setMode('english')">英文</button>
+                <button class="mode-btn" onclick="setMode('chinese')">中文</button>
+                <button class="mode-btn" onclick="setMode('code')">代码</button>
+                <button class="mode-btn" onclick="setMode('numbers')">数字</button>
+            </div>
+            
+            <div class="text-display" id="textDisplay"></div>
+            
+            <div class="input-area">
+                <input type="text" id="inputField" placeholder="开始打字..." autocomplete="off" oninput="checkInput()">
+            </div>
+            
+            <div class="controls">
+                <button class="ctrl-btn start-btn" onclick="startGame()">▶ 开始</button>
+                <button class="ctrl-btn reset-btn" onclick="resetGame()">↺ 重置</button>
+            </div>
+        </div>
+        
+        <div class="keyboard-hint">
+            <h3>⌨️ 键盘快捷键</h3>
+            <div class="key-row">
+                <div class="key" id="keyTab">Tab</div>
+                <div class="key" id="keyCaps">Caps</div>
+                <div class="key" id="keyShift">Shift</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const texts = {
+            english: [
+                "The quick brown fox jumps over the lazy dog.",
+                "Practice makes perfect. Keep typing and you will improve.",
+                "Every moment is a fresh beginning.",
+                "Success is not final, failure is not fatal.",
+                "The only way to do great work is to love what you do."
+            ],
+            chinese: [
+                "天下无难事，只怕有心人。",
+                "学如逆水行舟，不进则退。",
+                "千里之行，始于足下。",
+                "书山有路勤为径，学海无涯苦作舟。",
+                "有志者，事竟成。"
+            ],
+            code: [
+                "function hello() { return 'Hello World'; }",
+                "const sum = (a, b) => a + b;",
+                "if (x > 0) { console.log('positive'); }",
+                "for (let i = 0; i < 10; i++) {}",
+                "import { useState } from 'react';"
+            ],
+            numbers: [
+                "1234567890 +-*/=()",
+                "100 + 200 = 300",
+                "3.14159265358979",
+                "2024-03-19",
+                "abc123xyz789"
+            ]
+        };
+        
+        let currentMode = 'english';
+        let currentText = '';
+        let currentIndex = 0;
+        let correctCount = 0;
+        let errorCount = 0;
+        let startTime = null;
+        let isPlaying = false;
+        let timerInterval = null;
+        
+        function setMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.textContent.toLowerCase().includes(mode === 'english' ? '英文' : mode === 'chinese' ? '中文' : mode === 'code' ? '代码' : '数字'));
+            });
+            resetGame();
+        }
+        
+        function startGame() {
+            if (isPlaying) return;
+            
+            const textList = texts[currentMode];
+            currentText = textList[Math.floor(Math.random() * textList.length)];
+            currentIndex = 0;
+            correctCount = 0;
+            errorCount = 0;
+            startTime = Date.now();
+            isPlaying = true;
+            
+            renderText();
+            document.getElementById('inputField').value = '';
+            document.getElementById('inputField').focus();
+            
+            timerInterval = setInterval(updateTimer, 1000);
+        }
+        
+        function resetGame() {
+            isPlaying = false;
+            clearInterval(timerInterval);
+            currentIndex = 0;
+            correctCount = 0;
+            errorCount = 0;
+            startTime = null;
+            
+            document.getElementById('inputField').value = '';
+            document.getElementById('wpm').textContent = '0';
+            document.getElementById('accuracy').textContent = '100%';
+            document.getElementById('time').textContent = '0s';
+            document.getElementById('progress').textContent = '0%';
+            
+            renderText();
+        }
+        
+        function renderText() {
+            const display = document.getElementById('textDisplay');
+            let html = '';
+            
+            for (let i = 0; i < currentText.length; i++) {
+                let className = 'char';
+                if (i < currentIndex) {
+                    className += ' correct';
+                } else if (i === currentIndex) {
+                    className += ' current';
+                } else {
+                    className += ' pending';
+                }
+                html += `<span class="${className}">${currentText[i]}</span>`;
+            }
+            
+            display.innerHTML = html;
+        }
+        
+        function checkInput() {
+            if (!isPlaying) return;
+            
+            const input = document.getElementById('inputField').value;
+            const lastChar = input[input.length - 1];
+            
+            if (lastChar === currentText[currentIndex]) {
+                correctCount++;
+                currentIndex++;
+            } else if (lastChar) {
+                errorCount++;
+            }
+            
+            updateStats();
+            renderText();
+            
+            if (currentIndex >= currentText.length) {
+                finishGame();
+            }
+            
+            document.getElementById('inputField').value = '';
+        }
+        
+        function updateStats() {
+            if (!startTime) return;
+            
+            const elapsed = (Date.now() - startTime) / 1000;
+            const words = correctCount / 5;
+            const wpm = Math.round(words / (elapsed / 60));
+            const accuracy = correctCount + errorCount > 0 
+                ? Math.round((correctCount / (correctCount + errorCount)) * 100) 
+                : 100;
+            const progress = Math.round((currentIndex / currentText.length) * 100);
+            
+            document.getElementById('wpm').textContent = wpm;
+            document.getElementById('accuracy').textContent = accuracy + '%';
+            document.getElementById('time').textContent = Math.round(elapsed) + 's';
+            document.getElementById('progress').textContent = progress + '%';
+        }
+        
+        function updateTimer() {
+            updateStats();
+        }
+        
+        function finishGame() {
+            isPlaying = false;
+            clearInterval(timerInterval);
+            updateStats();
+            showToast('🎉 练习完成！');
+        }
+        
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+        
+        // Initialize with some text
+        currentText = texts.english[0];
+        renderText();
+    </script>
+</body>
+</html>
